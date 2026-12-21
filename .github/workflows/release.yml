@@ -46,13 +46,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NPI-Builder-Windows-${{ github.ref_name }}
-          path: release/*.exe,release/*.zip,release/SHA256SUMS-*.txt
+          path: |
+            release/*.exe
+            release/*.zip
+            release/SHA256SUMS-*.txt
+          if-no-files-found: error
 
       - name: Cleanup release folder (keep only required files)
         run: |
           cd release
-          rm -f builder-*.yml builder-*.yaml
-          ls -lah
+          Remove-Item -Force -ErrorAction SilentlyContinue builder-*.yml, builder-*.yaml
+          Get-ChildItem
 
   release:
     runs-on: ubuntu-latest
