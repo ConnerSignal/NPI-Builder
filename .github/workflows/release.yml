@@ -49,10 +49,11 @@ jobs:
           path: release/*.exe,release/*.zip,release/SHA256SUMS-*.txt
 
       - name: Cleanup release folder (keep only required files)
+        if: always()
+        shell: pwsh
         run: |
-          cd release
-          rm -f builder-*.yml builder-*.yaml
-          ls -lah
+          Get-ChildItem -Path release -Filter "builder-*.yml" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+          Get-ChildItem -Path release -Filter "builder-*.yaml" -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
   release:
     runs-on: ubuntu-latest
