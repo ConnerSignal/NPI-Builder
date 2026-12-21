@@ -95,6 +95,7 @@ jobs:
           cat SHA256SUMS-${{ github.ref_name }}.txt
 
       - name: Prepare release body
+        id: release_notes
         run: |
           # Use per-release notes when docs/releases/<tag>.md exists, else v0.1.0 notes, else generic.
           TAG="${{ github.ref_name }}"
@@ -117,13 +118,18 @@ jobs:
           - Export to PDF, DOCX, Markdown, and a portable project ZIP
           EOF
           fi
+          {
+            echo "body<<EOF_BODY"
+            cat RELEASE_BODY.md
+            echo "EOF_BODY"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.ref_name }}
           name: "NPI Builder ${{ github.ref_name }}"
-          body_path: RELEASE_BODY.md
+          body: ${{ steps.release_notes.outputs.body }}
           overwrite_files: true
           prerelease: ${{ contains(github.ref_name, '-pre') }}
           files: |
