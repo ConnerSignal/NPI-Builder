@@ -95,30 +95,36 @@ jobs:
           cat SHA256SUMS-${{ github.ref_name }}.txt
 
       - name: Prepare release body
-        id: release_notes
         run: |
           # Use per-release notes when docs/releases/<tag>.md exists, else v0.1.0 notes, else generic.
           TAG="${{ github.ref_name }}"
           if [[ -f "docs/releases/${TAG}.md" ]]; then
-            RELEASE_BODY=$(cat "docs/releases/${TAG}.md")
+            cp "docs/releases/${TAG}.md" RELEASE_BODY.md
           elif [[ "$TAG" == "v0.1.0" ]]; then
-            RELEASE_BODY=$(cat "docs/releases/v0.1.0.md")
+            cp "docs/releases/v0.1.0.md" RELEASE_BODY.md
           else
-            # For prereleases, use a generic message
-            RELEASE_BODY="## NPI Builder ${{ github.ref_name }}\n\nThis is a prerelease version. See the official v0.1.0 release for details.\n\n## What is included\n\n- Local-first workspace for NPI documentation\n- Guided workflow for PCD, PRD, PDD, SDD, HLD, LLD, Risk Register, Launch Checklist, and Post-Launch Review\n- Optional AI assistance through OpenAI-compatible providers\n- Privacy controls: opt-in AI transfers, local retention, secure key storage\n- Export to PDF, DOCX, Markdown, and a portable project ZIP"
+            cat > RELEASE_BODY.md <<EOF
+          ## NPI Builder ${{ github.ref_name }}
+
+          This is a prerelease version. See the official v0.1.0 release for details.
+
+          ## What is included
+
+          - Local-first workspace for NPI documentation
+          - Guided workflow for PCD, PRD, PDD, SDD, HLD, LLD, Risk Register, Launch Checklist, and Post-Launch Review
+          - Optional AI assistance through OpenAI-compatible providers
+          - Privacy controls: opt-in AI transfers, local retention, secure key storage
+          - Export to PDF, DOCX, Markdown, and a portable project ZIP
+          EOF
           fi
-          BODY="${RELEASE_BODY//'%'/'%25'}"  # Escape %
-          BODY="${BODY//$'\n'/'%0A'}"        # Escape newlines
-          BODY="${BODY//$'\r'/'%0D'}"        # Escape carriage returns
-          echo "body=$BODY" >> $GITHUB_OUTPUT
-          echo "Release body prepared ($(wc -c < "docs/releases/v0.1.0.md" 2>/dev/null || echo 0) chars)"
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.ref_name }}
           name: "NPI Builder ${{ github.ref_name }}"
-          body: ${{ steps.release_notes.outputs.body }}
+          body_path: RELEASE_BODY.md
+          overwrite_files: true
           prerelease: ${{ contains(github.ref_name, '-pre') }}
           files: |
             release/NPI-Document-Builder-Portable-${{ steps.package-version.outputs.version }}.exe
