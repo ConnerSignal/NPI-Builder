@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { artifacts, getArtifact } from './data/artifacts';
+import { artifacts, artifactOrder, getArtifact, getArtifactOrNull } from './data/artifacts';
 import {
   clearRememberedKeys,
   generateSection as requestSection,
@@ -130,7 +130,7 @@ function restoreVersion(p: Project, versionId: string): Project {
 }
 
 function countFilled(doc: Record<string, string>): number {
-  return Object.values(doc).filter(v => v && v.trim().length > 10).length;
+  return Object.values(doc).filter(v => typeof v === 'string' && v.trim().length > 10).length;
 }
 
 // Very lightweight markdown renderer for preview (no external deps)
@@ -900,7 +900,8 @@ function App() {
       // write per-doc mds
       const docsDirHandle = await dir.getDirectoryHandle('docs', { create: true });
       for (const [docId, fields] of Object.entries(project.documents)) {
-        const art = getArtifact(docId);
+        const art = getArtifactOrNull(docId);
+        if (!art) continue;
         let content = `# ${art.shortName} — ${art.name}\n\nProject: ${project.name}\n\n`;
         for (const [k, v] of Object.entries(fields)) {
           content += `## ${k}\n\n${v}\n\n`;
@@ -920,13 +921,36 @@ function App() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const loaded: Project = JSON.parse(reader.result as string);
-        // minimal validation
-        if (!loaded.documents || !loaded.name) throw new Error('Invalid project file');
+        const parsed = JSON.parse(reader.result as string) as Partial<Project>;
+        if (typeof parsed.name !== 'string' || !parsed.name.trim()) {
+          throw new Error('Invalid project file: name is required');
+        }
+        if (!parsed.documents || typeof parsed.documents !== 'object' || Array.isArray(parsed.documents)) {
+          throw new Error('Invalid project file: documents must be an object');
+        }
+        const docIds = Object.keys(parsed.documents);
+        if (docIds.length === 0) throw new Error('Invalid project file: no documents');
+        const knownArtifacts = new Set(artifactOrder);
+        const unknown = docIds.find(id => !knownArtifacts.has(id));
+        if (unknown) throw new Error(`Invalid project file: unknown document "${unknown}"`);
+        for (const [docId, fields] of Object.entries(parsed.documents)) {
+          if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+            throw new Error(`Invalid project file: document "${docId}" must be an object`);
+          }
+          for (const [key, value] of Object.entries(fields)) {
+            if (typeof value !== 'string') {
+              throw new Error(`Invalid project file: "${docId}.${key}" must be text`);
+            }
+          }
+        }
+        if (parsed.history !== undefined && !Array.isArray(parsed.history)) {
+          throw new Error('Invalid project file: history must be an array');
+        }
+        const loaded = parsed as Project;
         // Ensure history array exists for older projects
         if (!loaded.history) loaded.history = [];
         setProject(loaded);
-        setSelectedDocId(Object.keys(loaded.documents)[0] || artifacts[0].id);
+        setSelectedDocId(docIds[0] || artifacts[0].id);
       } catch (e: any) {
         alert('Failed to load project: ' + e.message);
       }

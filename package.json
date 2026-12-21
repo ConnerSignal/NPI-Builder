@@ -1,7 +1,7 @@
 {
   "name": "document-builder",
   "private": true,
-  "version": "0.1.0-pre.1",
+  "version": "0.1.1",
   "description": "Local-first New Product Introduction document builder with optional AI assistance",
   "engines": {
     "node": ">=22.12.0"
@@ -87,7 +87,10 @@
     "dompurify": "3.5.0",
     "tar": "8.0.2",
     "glob": "14.0.6",
-    "minimatch": ">=9.0.9 <11.1.0"
+    "minimatch": ">=9.0.9 <11.1.0",
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    }
   },
   "dependencies": {
     "docx": "^9.7.1",

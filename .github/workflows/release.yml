@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -28,6 +28,9 @@ jobs:
       - name: Build Windows releases
         run: npm run dist:win
 
+      - name: Inspect application archive
+        run: node scripts/verify-package.cjs
+
       - name: Build source zip
         run: |
           7z a -tzip -mx9 "release/NPI-Builder-${{ github.ref_name }}-source.zip" . -xr!".git" -xr!"node_modules" -xr!"dist" -xr!"release"
@@ -36,14 +39,14 @@ jobs:
       - name: Compute SHA-256 checksums
         run: |
           certutil -hashfile "release/NPI-Document-Builder-Portable-${{ github.ref_name }}.exe" SHA256 > "release/SHA256SUMS-${{ github.ref_name }}.txt"
-          certutil -hashfile "release/NPI-Document-Builder-${{ github.ref_name }}-x64.ns" SHA256 >> "release/SHA256SUMS-${{ github.ref_name }}.txt"
+          certutil -hashfile "release/NPI-Document-Builder-${{ github.ref_name }}-x64.exe" SHA256 >> "release/SHA256SUMS-${{ github.ref_name }}.txt"
           certutil -hashfile "release/NPI-Builder-${{ github.ref_name }}-source.zip" SHA256 >> "release/SHA256SUMS-${{ github.ref_name }}.txt"
 
       - name: Upload releases
         uses: actions/upload-artifact@v4
         with:
           name: NPI-Builder-Windows-${{ github.ref_name }}
-          path: release/*.exe,release/*.ns,release/*.zip,release/SHA256SUMS-*.txt
+          path: release/*.exe,release/*.zip,release/SHA256SUMS-*.txt
 
       - name: Cleanup release folder (keep only required files)
         run: |
@@ -54,6 +57,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     needs: build
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
 
@@ -72,8 +77,11 @@ jobs:
       - name: Prepare release body
         id: release_notes
         run: |
-          # For v0.1.0, use the official release notes from docs/releases/v0.1.0.md
-          if [[ "${{ github.ref_name }}" == "v0.1.0" ]]; then
+          # Use per-release notes when docs/releases/<tag>.md exists, else v0.1.0 notes, else generic.
+          TAG="${{ github.ref_name }}"
+          if [[ -f "docs/releases/${TAG}.md" ]]; then
+            RELEASE_BODY=$(cat "docs/releases/${TAG}.md")
+          elif [[ "$TAG" == "v0.1.0" ]]; then
             RELEASE_BODY=$(cat "docs/releases/v0.1.0.md")
           else
             # For prereleases, use a generic message
@@ -86,7 +94,7 @@ jobs:
           echo "Release body prepared ($(wc -c < "docs/releases/v0.1.0.md" 2>/dev/null || echo 0) chars)"
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.ref_name }}
           name: "NPI Builder ${{ github.ref_name }}"

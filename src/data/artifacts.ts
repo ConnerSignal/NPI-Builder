@@ -276,3 +276,7 @@ export const artifactOrder = artifacts.map(a => a.id);
 export function getArtifact(id: string): Artifact {
   return artifacts.find(a => a.id === id)!;
 }
+
+export function getArtifactOrNull(id: string): Artifact | undefined {
+  return artifacts.find(a => a.id === id);
+}

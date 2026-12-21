@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AI_PROVIDER_PRESETS,
   allowsKeyless,
+  chatEndpoint,
   keyLabel,
   listAvailableModels,
   responseSummary,
@@ -251,7 +252,8 @@ export function AIProviderManager({ aiConfig, saveAIConfigLocal, onTest, testBus
 
   async function refreshFallbackModels() {
     const baseUrl = aiConfig.fallbackBaseUrl || aiConfig.baseUrl;
-    const apiKey = aiConfig.fallbackApiKey || aiConfig.apiKey;
+    const sameEndpoint = chatEndpoint(baseUrl) === chatEndpoint(aiConfig.baseUrl);
+    const apiKey = aiConfig.fallbackApiKey || (sameEndpoint ? aiConfig.apiKey : '');
     setFallbackModelsBusy(true);
     setFallbackModelsError(null);
     try {

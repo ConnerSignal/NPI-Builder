@@ -1,7 +1,7 @@
 import { Document, Packer, Paragraph, HeadingLevel, TextRun } from 'docx';
 import jsPDF from 'jspdf';
 import JSZip from 'jszip';
-import { getArtifact, artifacts } from '../data/artifacts';
+import { getArtifact, getArtifactOrNull, artifacts } from '../data/artifacts';
 
 export type ProjectDoc = Record<string, string>; // field -> value
 
@@ -145,7 +145,8 @@ export async function exportProjectZip(proj: Project): Promise<void> {
 
   // per doc
   for (const [docId, fields] of Object.entries(proj.documents)) {
-    const art = getArtifact(docId);
+    const art = getArtifactOrNull(docId);
+    if (!art) continue;
     let md = `# ${art.shortName} — ${art.name}\n\n`;
     md += `Project: ${proj.name}\n\n`;
     for (const [k, v] of Object.entries(fields)) {
