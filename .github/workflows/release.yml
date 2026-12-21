@@ -21,12 +21,18 @@ jobs:
 
       - run: npm ci
 
+      - name: Determine package version
+        id: package-version
+        run: |
+          $version = node -p "require('./package.json').version"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - run: npm run test:ai
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
 
       - name: Build Windows releases
-        run: npm run dist:win
+        run: npm run build && npx electron-builder --win
 
       - name: Inspect application archive
         run: node scripts/verify-package.cjs
@@ -38,8 +44,8 @@ jobs:
 
       - name: Compute SHA-256 checksums
         run: |
-          certutil -hashfile "release/NPI-Document-Builder-Portable-${{ github.ref_name }}.exe" SHA256 > "release/SHA256SUMS-${{ github.ref_name }}.txt"
-          certutil -hashfile "release/NPI-Document-Builder-${{ github.ref_name }}-x64.exe" SHA256 >> "release/SHA256SUMS-${{ github.ref_name }}.txt"
+          certutil -hashfile "release/NPI-Document-Builder-Portable-${{ steps.package-version.outputs.version }}.exe" SHA256 > "release/SHA256SUMS-${{ github.ref_name }}.txt"
+          certutil -hashfile "release/NPI-Document-Builder-${{ steps.package-version.outputs.version }}-x64.exe" SHA256 >> "release/SHA256SUMS-${{ github.ref_name }}.txt"
           certutil -hashfile "release/NPI-Builder-${{ github.ref_name }}-source.zip" SHA256 >> "release/SHA256SUMS-${{ github.ref_name }}.txt"
 
       - name: Upload releases
@@ -66,6 +72,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Determine package version
+        id: package-version
+        run: |
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Download Windows releases
         uses: actions/download-artifact@v4
         with:
@@ -75,7 +86,7 @@ jobs:
       - name: Generate checksums
         run: |
           cd release
-          sha256sum NPI-Document-Builder-Portable-${{ github.ref_name }}.exe NPI-Document-Builder-${{ github.ref_name }}-x64.exe NPI-Builder-${{ github.ref_name }}-source.zip > SHA256SUMS-${{ github.ref_name }}.txt
+          sha256sum NPI-Document-Builder-Portable-${{ steps.package-version.outputs.version }}.exe NPI-Document-Builder-${{ steps.package-version.outputs.version }}-x64.exe NPI-Builder-${{ github.ref_name }}-source.zip > SHA256SUMS-${{ github.ref_name }}.txt
           cat SHA256SUMS-${{ github.ref_name }}.txt
 
       - name: Prepare release body
@@ -105,8 +116,8 @@ jobs:
           body: ${{ steps.release_notes.outputs.body }}
           prerelease: ${{ contains(github.ref_name, '-pre') }}
           files: |
-            release/NPI-Document-Builder-Portable-${{ github.ref_name }}.exe
-            release/NPI-Document-Builder-${{ github.ref_name }}-x64.exe
+            release/NPI-Document-Builder-Portable-${{ steps.package-version.outputs.version }}.exe
+            release/NPI-Document-Builder-${{ steps.package-version.outputs.version }}-x64.exe
             release/NPI-Builder-${{ github.ref_name }}-source.zip
             release/SHA256SUMS-${{ github.ref_name }}.txt
         env:
