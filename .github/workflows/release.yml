@@ -31,8 +31,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
 
-      - name: Build Windows releases
-        run: npm run build && npx electron-builder --win
+      - name: Build application
+        run: npm run build
+
+      - name: Package Windows
+        run: npx electron-builder --win --publish never
 
       - name: Inspect application archive
         run: node scripts/verify-package.cjs
