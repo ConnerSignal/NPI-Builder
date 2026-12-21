@@ -59,10 +59,12 @@ jobs:
           if-no-files-found: error
 
       - name: Cleanup release folder (keep only required files)
+        if: always()
+        shell: pwsh
         run: |
-          cd release
-          Remove-Item -Force -ErrorAction SilentlyContinue builder-*.yml, builder-*.yaml
-          Get-ChildItem
+          Get-ChildItem -Path release -Filter "builder-*.yml" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+          Get-ChildItem -Path release -Filter "builder-*.yaml" -File -ErrorAction SilentlyContinue | Remove-Item -Force
+          Get-ChildItem -Path release
 
   release:
     runs-on: ubuntu-latest
